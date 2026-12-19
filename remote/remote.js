@@ -26,6 +26,8 @@
   let paired = false;
   let hostConnected = false;
   let pendingCode = null;
+  let lastHeard = 0;
+  const SILENCE_LIMIT_MS = 50_000;
 
   // --- UI -------------------------------------------------------------------
   function show(name) {
@@ -86,22 +88,39 @@
   }
 
   // --- connection -------------------------------------------------------------
+  let generation = 0; // only the newest connection attempt may act
   async function connect(firstMessage) {
+    const mine = ++generation;
     clearTimeout(retryTimer);
     if (!relayUrl) return wait("Remote unavailable", MESSAGES.no_config, { retry: true });
     setStatus("CONNECTING", "wait");
     wait("Connecting…", attempts === 0 ? WAKE_HINT : "");
-    if (!(await wake())) return scheduleRetry();
-    ws = new WebSocket(relayUrl);
+    const awake = await wake();
+    if (mine !== generation) return; // a newer attempt took over while waiting
+    if (!awake) return scheduleRetry();
+    const sock = new WebSocket(relayUrl);
+    ws = sock;
     seq = 0;
-    ws.onopen = () => {
-      ws.send(JSON.stringify(firstMessage()));
-      pingTimer = setInterval(() => ws?.readyState === 1 && ws.send('{"type":"ping"}'), 20_000);
+    sock.onopen = () => {
+      lastHeard = Date.now();
+      sock.send(JSON.stringify(firstMessage()));
+      clearInterval(pingTimer);
+      pingTimer = setInterval(() => {
+        if (ws !== sock || sock.readyState !== 1) return;
+        if (Date.now() - lastHeard > SILENCE_LIMIT_MS) return revive();
+        sock.send('{"type":"ping"}');
+      }, 20_000);
     };
-    ws.onmessage = (event) => handle(JSON.parse(event.data));
-    ws.onclose = () => {
+    sock.onmessage = (event) => { if (ws === sock) { lastHeard = Date.now(); handle(JSON.parse(event.data)); } };
+    sock.onclose = (event) => {
+      if (ws !== sock) return;
       clearInterval(pingTimer);
       ws = null;
+      if (event.code === 4000) { // another tab or phone took over this remote
+        paired = false;
+        setStatus("NOT CONNECTED", "");
+        return wait("This remote moved to another tab", "Pair again here to use this one.", { repair: true });
+      }
       if (paired) scheduleRetry();
     };
   }
@@ -151,6 +170,31 @@
     else if (pendingCode) join(pendingCode);
     else pairScreen();
   }
+
+  // Phones freeze pages when the screen locks or the browser goes to the
+  // background, and the socket can die without telling anyone. Coming back,
+  // check the line at once instead of waiting for the next backoff step.
+  function revive() {
+    if (!sessionStorage.getItem(TOKEN_KEY)) return;
+    clearTimeout(retryTimer);
+    clearInterval(pingTimer);
+    generation++;
+    if (ws) { const old = ws; ws = null; old.close(); }
+    attempts = 0;
+    resume();
+  }
+  function checkLine() {
+    if (document.visibilityState !== "visible" || !sessionStorage.getItem(TOKEN_KEY)) return;
+    if (!ws || ws.readyState > 1) return revive();
+    if (ws.readyState !== 1) return; // still connecting
+    // Open as far as the browser knows: ask the relay, and give it a moment.
+    const asked = Date.now();
+    ws.send('{"type":"ping"}');
+    setTimeout(() => { if (lastHeard < asked && ws?.readyState === 1) revive(); }, 4000);
+  }
+  document.addEventListener("visibilitychange", checkLine);
+  window.addEventListener("online", checkLine);
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkLine(); });
 
   function join(code) {
     pendingCode = code;

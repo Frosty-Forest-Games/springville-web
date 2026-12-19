@@ -1,0 +1,109 @@
+/* Springville Remote: a 1995 TV remote in CSS. No images, no fonts to load. */
+:root {
+  --room: #1b1a19;
+  --plastic-hi: #45403c;
+  --plastic: #34302d;
+  --plastic-lo: #26231f;
+  --ink: #efe6d2;          /* off-white lettering */
+  --ink-dim: #b9ae98;
+  --key: #4a4541;
+  --key-lo: #2f2b28;
+  --teal: #5f9a98;
+  --coral: #cf7a68;
+  --mustard: #d6ad4a;
+  --red: #d9483b;
+  --green: #5fcf6a;
+  --amber: #e9a93a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 20%, #2a2725 0%, var(--room) 70%);
+  color: var(--ink);
+  font: 600 16px/1.35 "Helvetica Neue", Arial, system-ui, sans-serif;
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+.remote {
+  width: min(100%, 380px);
+  min-height: min(calc(100dvh - 32px), 760px);
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 26px 22px 22px;
+  border-radius: 46px 46px 64px 64px;
+  background: linear-gradient(160deg, var(--plastic-hi), var(--plastic) 35%, var(--plastic-lo));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.08), inset 0 -6px 14px rgba(0,0,0,.45),
+              0 18px 40px rgba(0,0,0,.6);
+}
+.top { text-align: center; }
+/* Bungee (SIL Open Font License, see Bungee-OFL.txt): the game's sign and title lettering. */
+@font-face { font-family: "Bungee"; src: url("Bungee-Regular.ttf") format("truetype"); font-display: swap; }
+.brand { margin: 0; font-family: "Bungee", system-ui, sans-serif; font-weight: 400; font-size: 17px;
+  letter-spacing: .16em; color: #f6c84a; text-shadow: 2px 2px 0 #1c1714; }
+.status { margin: 10px 0 0; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; letter-spacing: .14em; color: var(--ink-dim); }
+.led { width: 10px; height: 10px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 6px var(--red), inset 0 -1px 2px rgba(0,0,0,.5); }
+.led.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.led.wait { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: blink 1.2s steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) { .led.wait { animation: none; } }
+@keyframes blink { 50% { opacity: .35; } }
+
+.screen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.screen[hidden] { display: none; }
+
+/* Keys: inset rubber buttons with a press-down state. */
+.key {
+  -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
+  min-height: 60px; min-width: 60px; border-radius: 16px;
+  color: var(--ink); font: inherit; font-size: 15px; letter-spacing: .12em;
+  background: linear-gradient(180deg, var(--key), var(--key-lo));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 0 #1c1917, 0 6px 10px rgba(0,0,0,.4);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 60ms, box-shadow 60ms, filter 60ms;
+}
+.key:active, .key.pressed { transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 0 #1c1917, 0 2px 4px rgba(0,0,0,.4); filter: brightness(1.12); }
+.key:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+.key:disabled { opacity: .4; cursor: default; }
+.key-wide { width: 100%; }
+.key-quiet { background: transparent; box-shadow: none; color: var(--ink-dim); min-height: 48px; text-decoration: underline; }
+.key-teal { background: linear-gradient(180deg, #6fa8a6, #4c7f7d); }
+.key-coral { background: linear-gradient(180deg, #d98b7a, #b5604f); }
+.key-mustard { background: linear-gradient(180deg, #ddb95d, #b48c2f); color: #2b2620; }
+.key-ok { background: linear-gradient(180deg, #ddb95d, #b48c2f); color: #2b2620; }
+
+/* D-pad: a round cluster around a big OK button. */
+.dpad {
+  align-self: center; width: min(78vw, 290px); aspect-ratio: 1;
+  display: grid; grid-template: 1fr 1.15fr 1fr / 1fr 1.15fr 1fr; gap: 8px;
+  padding: 14px; border-radius: 50%;
+  background: radial-gradient(circle, #2c2926 55%, #24211e 100%);
+  box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.06);
+}
+.arrow { font-size: 22px; border-radius: 18px; }
+.up { grid-area: 1 / 2; } .left { grid-area: 2 / 1; } .right { grid-area: 2 / 3; } .down { grid-area: 3 / 2; }
+.ok { grid-area: 2 / 2; border-radius: 50%; font-size: 22px; letter-spacing: .08em;
+  background: linear-gradient(180deg, #ddb95d, #b48c2f); color: #2b2620; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.row .key { min-height: 64px; }
+
+/* Pairing form */
+.pair { display: flex; flex-direction: column; gap: 16px; }
+.pair-label { text-align: center; font-size: 15px; color: var(--ink); }
+.code {
+  width: 100%; min-height: 72px; border-radius: 14px; border: 0; text-align: center;
+  font: 700 34px/1 "Courier New", ui-monospace, monospace; letter-spacing: .18em;
+  color: #9ff0a6; background: #101310;
+  box-shadow: inset 0 3px 10px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08);
+}
+.code::placeholder { color: #355a3a; }
+.code:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.help { margin: 0; text-align: center; font-weight: 500; font-size: 14px; color: var(--ink-dim); }
+.wait-text { margin: 0; text-align: center; font-size: 19px; }
+.foot { text-align: center; font-family: "Bungee", system-ui, sans-serif; font-size: 12px; letter-spacing: .24em;
+  color: var(--ink-dim); }
