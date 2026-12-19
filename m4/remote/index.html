@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a19">
+<meta name="color-scheme" content="dark">
+<title>Springville Remote</title>
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+<main class="remote" aria-labelledby="brand">
+  <header class="top">
+    <h1 id="brand" class="brand">SPRINGVILLE REMOTE</h1>
+    <p class="status" role="status" aria-live="polite">
+      <span class="led" id="led" aria-hidden="true"></span>
+      <span id="status-text">NOT CONNECTED</span>
+    </p>
+  </header>
+
+  <!-- Pairing: enter the code shown in the game -->
+  <section id="screen-pair" class="screen" aria-label="Pair with the game">
+    <form id="pair-form" class="pair" autocomplete="off">
+      <label for="code" class="pair-label">Enter the code shown on the TV</label>
+      <input id="code" name="code" class="code" inputmode="numeric" pattern="[0-9]*"
+             maxlength="7" autocomplete="one-time-code" placeholder="000 000" aria-describedby="pair-help">
+      <button type="submit" class="key key-wide key-ok" id="connect">CONNECT</button>
+      <p id="pair-help" class="help">In the game, open <b>Menu → Phone Remote</b> to see the code.</p>
+    </form>
+  </section>
+
+  <!-- Waiting / reconnecting / errors -->
+  <section id="screen-wait" class="screen" hidden aria-label="Connection status">
+    <p id="wait-text" class="wait-text">Connecting…</p>
+    <p id="wait-hint" class="help"></p>
+    <button type="button" class="key key-wide" id="retry" hidden>TRY AGAIN</button>
+    <button type="button" class="key key-wide key-quiet" id="repair" hidden>ENTER A NEW CODE</button>
+  </section>
+
+  <!-- The remote itself -->
+  <section id="screen-remote" class="screen" hidden aria-label="Remote control buttons">
+    <div class="dpad" role="group" aria-label="Move">
+      <button class="key arrow up" data-action="nav_up" aria-label="Up">▲</button>
+      <button class="key arrow left" data-action="nav_left" aria-label="Left">◀</button>
+      <button class="key ok" data-action="confirm" aria-label="OK, select">OK</button>
+      <button class="key arrow right" data-action="nav_right" aria-label="Right">▶</button>
+      <button class="key arrow down" data-action="nav_down" aria-label="Down">▼</button>
+    </div>
+    <div class="row" role="group" aria-label="Shortcuts">
+      <button class="key" data-action="back" aria-label="Back">BACK</button>
+      <button class="key key-teal" data-action="open_map" aria-label="Town map">MAP</button>
+      <button class="key key-coral" data-action="open_clues" aria-label="Investigation board">CLUES</button>
+      <button class="key key-mustard" data-action="pause" aria-label="Menu">MENU</button>
+    </div>
+    <p id="host-note" class="help" hidden>The game isn't connected right now. Buttons will work again when it is.</p>
+  </section>
+
+  <footer class="foot">SPRINGVILLE • 1995</footer>
+</main>
+<script src="remote.js"></script>
+</body>
+</html>

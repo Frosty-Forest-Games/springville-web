@@ -39,7 +39,10 @@ body {
               0 18px 40px rgba(0,0,0,.6);
 }
 .top { text-align: center; }
-.brand { margin: 0; font-size: 15px; letter-spacing: .28em; color: var(--ink); }
+/* Bungee (SIL Open Font License, see Bungee-OFL.txt): the game's sign and title lettering. */
+@font-face { font-family: "Bungee"; src: url("Bungee-Regular.ttf") format("truetype"); font-display: swap; }
+.brand { margin: 0; font-family: "Bungee", system-ui, sans-serif; font-weight: 400; font-size: 17px;
+  letter-spacing: .16em; color: #f6c84a; text-shadow: 2px 2px 0 #1c1714; }
 .status { margin: 10px 0 0; display: inline-flex; align-items: center; gap: 8px;
   font-size: 13px; letter-spacing: .14em; color: var(--ink-dim); }
 .led { width: 10px; height: 10px; border-radius: 50%; background: var(--red);
@@ -102,4 +105,5 @@ body {
 .code:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 .help { margin: 0; text-align: center; font-weight: 500; font-size: 14px; color: var(--ink-dim); }
 .wait-text { margin: 0; text-align: center; font-size: 19px; }
-.foot { text-align: center; font-size: 12px; letter-spacing: .3em; color: var(--ink-dim); }
+.foot { text-align: center; font-family: "Bungee", system-ui, sans-serif; font-size: 12px; letter-spacing: .24em;
+  color: var(--ink-dim); }
