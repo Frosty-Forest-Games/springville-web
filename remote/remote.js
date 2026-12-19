@@ -120,7 +120,10 @@
         break;
       case "error":
         if (["invalid_code", "rate_limited", "unpaired", "unknown_session"].includes(msg.reason)) {
-          if (msg.reason !== "rate_limited" && msg.reason !== "invalid_code") sessionStorage.removeItem(TOKEN_KEY);
+          if (msg.reason !== "rate_limited" && msg.reason !== "invalid_code") {
+            sessionStorage.removeItem(TOKEN_KEY);
+            $("code").value = "";
+          }
           paired = false;
           ws?.close();
           pairScreen(MESSAGES[msg.reason]);
@@ -169,16 +172,56 @@
     button.addEventListener("click", () => press(button.dataset.action, button));
   }
 
-  $("code").addEventListener("input", (e) => {
-    const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-    e.target.value = digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits;
-  });
-  $("pair-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const code = $("code").value.replace(/\D/g, "");
+  // --- typing the code ------------------------------------------------------
+  // Phones type codes in many ways: one key at a time, whole-word inserts,
+  // SMS/one-time-code autofill, paste ("123 456", "123-456"), full-width
+  // digits from CJK keyboards, Arabic-Indic and other scripts' digits. Keep
+  // only the digits, as ASCII, and never let the browser's own form
+  // validation get in the way.
+  function asciiDigits(text) {
+    let out = "";
+    for (const ch of String(text ?? "").normalize("NFKC")) { // NFKC: "１" -> "1"
+      if (ch >= "0" && ch <= "9") { out += ch; continue; }
+      if (!/\p{Nd}/u.test(ch)) continue;
+      // Other decimal digits come in runs of ten from zero to nine: count back to zero.
+      const cp = ch.codePointAt(0);
+      let value = 0;
+      while (value < 9 && /\p{Nd}/u.test(String.fromCodePoint(cp - value - 1))) value++;
+      out += String(value);
+    }
+    return out;
+  }
+  let autoSubmitted = null;
+  function cleanCodeField() {
+    const field = $("code");
+    const raw = field.value;
+    const caret = field.selectionStart ?? raw.length;
+    const digits = asciiDigits(raw).slice(0, 6);
+    if (raw !== digits) {
+      field.value = digits;
+      const at = Math.min(asciiDigits(raw.slice(0, caret)).length, digits.length);
+      try { field.setSelectionRange(at, at); } catch { /* not focused */ }
+    }
+    // The iPhone number pad has no Go key: connect as soon as six digits are in.
+    if (digits.length === 6 && digits !== autoSubmitted && !screens.pair.hidden) {
+      autoSubmitted = digits;
+      submitCode();
+    } else if (digits.length < 6) {
+      autoSubmitted = null;
+    }
+  }
+  function submitCode() {
+    const code = asciiDigits($("code").value);
     if (code.length !== 6) return pairScreen("The code has six digits.");
     $("code").blur();
     join(code);
+  }
+  $("code").addEventListener("input", (e) => { if (!e.isComposing) cleanCodeField(); });
+  $("code").addEventListener("compositionend", () => setTimeout(cleanCodeField, 0));
+  $("pair-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    autoSubmitted = asciiDigits($("code").value);
+    submitCode();
   });
   $("retry").addEventListener("click", () => { attempts = 0; resume(); });
   $("repair").addEventListener("click", () => {
@@ -187,6 +230,7 @@
     pendingCode = null;
     paired = false;
     ws?.close();
+    $("code").value = "";
     pairScreen();
   });
   // Double-tap zoom guard for browsers that ignore touch-action on buttons.
@@ -196,12 +240,13 @@
   (async () => {
     relayUrl = await loadConfig();
     const params = new URLSearchParams(location.search);
-    const code = (params.get("code") ?? "").replace(/\D/g, "");
-    if (code) {
+    const code = asciiDigits(params.get("code"));
+    if (params.has("code")) {
       // The code came from the QR code; drop it from the address so a reload can't reuse it.
       params.delete("code");
       history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : ""));
-      $("code").value = `${code.slice(0, 3)} ${code.slice(3)}`;
+      $("code").value = code.slice(0, 6);
+      autoSubmitted = code;
     }
     if (code.length === 6) join(code);
     else if (sessionStorage.getItem(TOKEN_KEY)) resume();

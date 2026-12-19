@@ -20,10 +20,13 @@
 
   <!-- Pairing: enter the code shown in the game -->
   <section id="screen-pair" class="screen" aria-label="Pair with the game">
-    <form id="pair-form" class="pair" autocomplete="off">
+    <!-- novalidate and no pattern/maxlength: phone keyboards add spaces, dashes
+         and other digit styles; remote.js cleans the code itself. -->
+    <form id="pair-form" class="pair" autocomplete="off" novalidate>
       <label for="code" class="pair-label">Enter the code shown on the TV</label>
-      <input id="code" name="code" class="code" inputmode="numeric" pattern="[0-9]*"
-             maxlength="7" autocomplete="one-time-code" placeholder="000 000" aria-describedby="pair-help">
+      <input id="code" name="code" class="code" type="text" inputmode="numeric"
+             autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false"
+             enterkeyhint="go" placeholder="000000" aria-describedby="pair-help">
       <button type="submit" class="key key-wide key-ok" id="connect">CONNECT</button>
       <p id="pair-help" class="help">In the game, open <b>Menu → Phone Remote</b> to see the code.</p>
     </form>
